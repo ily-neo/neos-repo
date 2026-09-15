@@ -1,4 +1,3 @@
--- puppyware fork for comet
 local Config = {
     Themes = {
         Default = {
@@ -7,7 +6,6 @@ local Config = {
     }
 }
 
--- // variables
 local comet = {}
 local pages = {}
 local sections = {}
@@ -26,21 +24,18 @@ local configloaders = {}
 local watermarks = {}
 local loaders = {}
 local notifications = {}
---
 local utility = {}
 local util={}
---
 local check_exploit = (syn and "Synapse") or (KRNL_LOADED and "Krnl") or (isourclosure and "ScriptWare") or nil
 local plrs = game:GetService("Players")
 local cre = game:GetService("CoreGui")
 local rs = game:GetService("RunService")
-local ts = game:GetService("TweenService") 
-local uis = game:GetService("UserInputService") 
+local ts = game:GetService("TweenService")
+local uis = game:GetService("UserInputService")
 local hs = game:GetService("HttpService")
 local ws = game:GetService("Workspace")
 local plr = plrs.LocalPlayer
 local cam = ws.CurrentCamera
--- // indexes
 comet.__index = comet
 pages.__index = pages
 sections.__index = sections
@@ -60,29 +55,133 @@ watermarks.__index = watermarks
 loaders.__index = loaders
 notifications.__index = notifications
 
--- // functions
-utility.new = function(instance,properties) 
-	-- // instance
+utility.new = function(instance,properties)
 	local ins = Instance.new(instance)
-	-- // properties setting
 	for property,value in pairs(properties) do
 		ins[property] = value
 	end
-	-- // return
+	if utility.style then
+		utility.style(ins)
+	end
 	return ins
 end
---
+
+utility.corner = function(ins,rad)
+	if not ins:IsA("GuiObject") or ins:FindFirstChild("cometround") then
+		return
+	end
+	local c = Instance.new("UICorner")
+	c.Name = "cometround"
+	c.CornerRadius = UDim.new(0,rad or 3)
+	c.Parent = ins
+end
+
+utility.shine = function(ins)
+	if not ins:IsA("Frame") or ins:FindFirstChild("cometshine") then
+		return
+	end
+	ins.ClipsDescendants = true
+	local sh = Instance.new("Frame")
+	sh.Name = "cometshine"
+	sh.Active = false
+	sh.BackgroundColor3 = Color3.fromRGB(255,255,255)
+	sh.BackgroundTransparency = 0.9
+	sh.BorderSizePixel = 0
+	sh.Size = UDim2.new(1,0,0.46,0)
+	sh.Position = UDim2.new(0,0,0,0)
+	sh.ZIndex = ins.ZIndex
+	sh.Parent = ins
+	local sg = Instance.new("UIGradient")
+	sg.Rotation = 90
+	sg.Transparency = NumberSequence.new{
+		NumberSequenceKeypoint.new(0,0.2),
+		NumberSequenceKeypoint.new(1,1)
+	}
+	sg.Parent = sh
+	utility.corner(sh,3)
+	local bd = Instance.new("Frame")
+	bd.Name = "cometband"
+	bd.Active = false
+	bd.AnchorPoint = Vector2.new(0.5,0.5)
+	bd.BackgroundColor3 = Color3.fromRGB(255,255,255)
+	bd.BackgroundTransparency = 0.92
+	bd.BorderSizePixel = 0
+	bd.Size = UDim2.new(0.16,0,1.8,0)
+	bd.Position = UDim2.new(0.2,0,0.5,0)
+	bd.Rotation = 18
+	bd.ZIndex = ins.ZIndex
+	bd.Parent = ins
+	local bg = Instance.new("UIGradient")
+	bg.Transparency = NumberSequence.new{
+		NumberSequenceKeypoint.new(0,1),
+		NumberSequenceKeypoint.new(0.5,0.35),
+		NumberSequenceKeypoint.new(1,1)
+	}
+	bg.Parent = bd
+end
+
+utility.style = function(ins)
+	if not ins:IsA("GuiObject") then
+		return
+	end
+	task.defer(function()
+		if not ins.Parent then
+			return
+		end
+		local h = ins.AbsoluteSize.Y
+		if h <= 0 then
+			h = ins.Size.Y.Offset
+		end
+		if h > 4 and (ins.BackgroundTransparency < 1 or ins.BorderSizePixel > 0) then
+			utility.corner(ins,h > 80 and 5 or 3)
+		end
+		if ins:IsA("Frame") and ins.BackgroundTransparency < 1 and ins.BorderSizePixel == 0 and h >= 10 and h <= 32 then
+			utility.shine(ins)
+		end
+	end)
+	if ins:IsA("TextButton") then
+		local function get()
+			local p = ins.Parent
+			if p then
+				return p:FindFirstChild("cometshine",true)
+			end
+		end
+		ins.MouseEnter:Connect(function()
+			local sh = get()
+			if sh then
+				ts:Create(sh,TweenInfo.new(0.12,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0.82}):Play()
+			end
+		end)
+		ins.MouseLeave:Connect(function()
+			local sh = get()
+			if sh then
+				ts:Create(sh,TweenInfo.new(0.12,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0.9}):Play()
+			end
+		end)
+		ins.MouseButton1Down:Connect(function()
+			local sh = get()
+			if sh then
+				ts:Create(sh,TweenInfo.new(0.06,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0.76}):Play()
+			end
+		end)
+		ins.MouseButton1Up:Connect(function()
+			local sh = get()
+			if sh then
+				ts:Create(sh,TweenInfo.new(0.08,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=0.82}):Play()
+			end
+		end)
+	end
+end
+
 utility.dragify = function(ins,touse)
 	local dragging
 	local dragInput
 	local dragStart
 	local startPos
-	--
 	local function update(input)
 		local delta = input.Position - dragStart
 		touse:TweenPosition(UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y),Enum.EasingDirection.Out,Enum.EasingStyle.Quad,0.1,true)
 	end
-	--
 	ins.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
@@ -96,28 +195,23 @@ utility.dragify = function(ins,touse)
 			end)
 		end
 	end)
-	--
 	ins.InputChanged:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 			dragInput = input
 		end
 	end)
-	--
 	uis.InputChanged:Connect(function(input)
 		if input == dragInput and dragging then
 			update(input)
 		end
 	end)
 end
---
 utility.round = function(n,d)
 	return tonumber(string.format("%."..(d or 0).."f",n))
 end
---
 utility.zigzag = function(X)
 	return math.acos(math.cos(X*math.pi))/math.pi
 end
---
 utility.capatalize = function(s)
 	local l = ""
 	for v in s:gmatch('%u') do
@@ -125,34 +219,26 @@ utility.capatalize = function(s)
 	end
 	return l
 end
---
 utility.splitenum = function(enum)
 	local s = tostring(enum):split(".")
 	return s[#s]
 end
---
 utility.from_hex = function(h)
 	local r,g,b = string.match(h,"^#?(%w%w)(%w%w)(%w%w)$")
 	return Color3.fromRGB(tonumber(r,16), tonumber(g,16), tonumber(b,16))
 end
---
 utility.to_hex = function(c)
 	return string.format("#%02X%02X%02X",c.R *255,c.G *255,c.B *255)
 end
---
 utility.removespaces = function(s)
    return s:gsub(" ","")
 end
--- // main
 function comet:new(props)
-	-- // properties
 	local textsize = props.textsize or props.TextSize or props.textSize or props.Textsize or 12
 	local font = props.font or props.Font or "RobotoMono"
 	local name = props.name or props.Name or props.UiName or props.Uiname or props.uiName or props.username or props.Username or props.UserName or props.userName or "new ui"
 	local color = props.color or props.Color or props.mainColor or props.maincolor or props.MainColor or props.Maincolor or props.Accent or props.accent or Color3.fromRGB(unpack(Config.Themes.Default.Accent))
-	-- // variables
 	local window = {}
-	-- // main
 	local screen = utility.new(
 		"ScreenGui",
 		{
@@ -163,11 +249,9 @@ function comet:new(props)
 			Parent = cre
 		}
 	)
-	--
         if (check_exploit == "Synapse" and syn.request) then
 	syn.protect_gui(screen)
         end
-	-- 1
 	local outline = utility.new(
 		"Frame",
 		{
@@ -180,7 +264,6 @@ function comet:new(props)
 			Parent = screen
 		}
 	)
-	-- 2
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -193,7 +276,6 @@ function comet:new(props)
 			Parent = outline
 		}
 	)
-	-- 3
 	local indent = utility.new(
 		"Frame",
 		{
@@ -207,7 +289,6 @@ function comet:new(props)
 			Parent = outline2
 		}
 	)
-	-- 4
 	local main = utility.new(
 		"Frame",
 		{
@@ -221,7 +302,6 @@ function comet:new(props)
 			Parent = outline2
 		}
 	)
-	--
 	local title = utility.new(
 		"Frame",
 		{
@@ -232,7 +312,6 @@ function comet:new(props)
 			Parent = outline2
 		}
 	)
-	-- 5
 	local outline3 = utility.new(
 		"Frame",
 		{
@@ -246,7 +325,6 @@ function comet:new(props)
 			Parent = main
 		}
 	)
-	--
 	local titletext = utility.new(
 		"TextLabel",
 		{
@@ -263,7 +341,6 @@ function comet:new(props)
 			Parent = title
 		}
 	)
-	-- 6
 	local holder = utility.new(
 		"Frame",
 		{
@@ -274,7 +351,6 @@ function comet:new(props)
 			Parent = main
 		}
 	)
-	-- 7
 	local holder = utility.new(
 		"Frame",
 		{
@@ -285,7 +361,6 @@ function comet:new(props)
 			Parent = main
 		}
 	)
-	-- 8
 	local tabs = utility.new(
 		"Frame",
 		{
@@ -299,7 +374,6 @@ function comet:new(props)
 			Parent = holder
 		}
 	)
-	--
 	local tabsbuttons = utility.new(
 		"ScrollingFrame",
 		{
@@ -319,7 +393,6 @@ function comet:new(props)
 			Parent = holder
 		}
 	)
-	-- 9
 	local outline4 = utility.new(
 		"Frame",
 		{
@@ -332,7 +405,6 @@ function comet:new(props)
 			Parent = tabs
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -341,9 +413,7 @@ function comet:new(props)
 			Parent = tabsbuttons
 		}
 	)
-	--
 	utility.dragify(title,outline)
-	-- // window tbl
 	window = {
 		["screen"] = screen,
 		["holder"] = holder,
@@ -373,13 +443,10 @@ function comet:new(props)
 			}
 		}
 	}
-	--
 	table.insert(window.themeitems["accent"]["BackgroundColor3"],outline)
-	--
 	local toggled = true
 	local cooldown = false
 	local saved = UDim2.new(0,0,0,0)
-	--
 	uis.InputBegan:Connect(function(Input)
 		if Input.UserInputType == Enum.UserInputType.Keyboard then
 			if Input.KeyCode == window.key then
@@ -390,13 +457,11 @@ function comet:new(props)
 						saved = outline.Position
 						local xx,yy = 0,0
 						local xxx,yyy = 0,0
-						--
 						if (outline.AbsolutePosition.X+(outline.AbsoluteSize.X/2)) < (cam.ViewportSize.X/2) then
 							xx = -3
 						else
 							xx = 3
 						end
-						--
 						if window.y then
 							if (outline.AbsolutePosition.Y+(outline.AbsoluteSize.Y/2)) < (cam.ViewportSize.Y/2) then
 								yy = -3
@@ -407,7 +472,6 @@ function comet:new(props)
 							yy = saved.Y.Scale
 							yyy = saved.Y.Offset
 						end
-						--
 						if window.x == false and window.y == false then
 							screen.Enabled = false
 						else
@@ -430,16 +494,12 @@ function comet:new(props)
 			end
 		end
 	end)
-	--
 	window.labels[#window.labels+1] = titletext
-	-- // metatable indexing + return
 	setmetatable(window, comet)
 	return window
 end
---
 function comet:watermark()
 	local watermark = {}
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -454,9 +514,7 @@ function comet:watermark()
 			Parent = self.screen
 		}
 	)
-	--
 	table.insert(self.themeitems["accent"]["BackgroundColor3"],outline)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -470,7 +528,6 @@ function comet:watermark()
 			Parent = outline
 		}
 	)
-	--
 	local indent = utility.new(
 		"Frame",
 		{
@@ -484,7 +541,6 @@ function comet:watermark()
 			Parent = outline2
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -502,12 +558,10 @@ function comet:watermark()
 			Parent = indent
 		}
 	)
-	--
 	local con
 	con = title:GetPropertyChangedSignal("TextBounds"):Connect(function()
 		outline.Size = UDim2.new(0,title.TextBounds.X+20,0,26)
 	end)
-	--
 	watermark = {
 		["outline"] = outline,
 		["outline2"] = outline2,
@@ -515,31 +569,22 @@ function comet:watermark()
 		["title"] = title,
 		["connection"] = con
 	}
-	--
 	self.labels[#self.labels+1] = title
-	--
 	setmetatable(watermark,watermarks)
 	return watermark
 end
---
 function watermarks:update(content)
 	local content = content or {}
 	local watermark = self
-	--
 	local text = ""
-	--
 	for i,v in pairs(content) do
 		text = text..i..": "..v.."  "
 	end
-	--
 	text = text:sub(0, -3)
-	--
 	watermark.title.Text = text
 end
---
 function watermarks:updateside(side)
 	side = utility.removespaces(tostring(side):lower())
-	--
 	local sides = {
 		topright = {
 			AnchorPoint = Vector2.new(1,0),
@@ -558,20 +603,17 @@ function watermarks:updateside(side)
 			Position = UDim2.new(0,10,1,-10)
 		}
 	}
-	--
 	if sides[side] then
 		self.outline.AnchorPoint = sides[side].AnchorPoint
 		self.outline.Position = sides[side].Position
 	end
 end
---
 function comet:loader(props)
 	local name = props.name or props.Name or props.LoaderName or props.Loadername or props.loaderName or props.loadername or "Loader"
 	local lcontent = props.lcontent or props.Lcontent or props.LContent or props.content or props.Content or "Universal"
 	local closed = props.close or props.Close or props.closecallback or props.Closecallback or props.CloseCallback or props.closeCallback or function()end
 	local logedin = props.login or props.Login or props.logincallback or props.Logincallback or props.LoginCallback or props.loginCallback or function()end
 	local loader = {}
-	--
 	local screen = utility.new(
 		"ScreenGui",
 		{
@@ -585,13 +627,11 @@ function comet:loader(props)
 	if (check_exploit == "Synapse" and syn.request) then
 		syn.protect_gui(screen)
 	end
-	--
-	-- Create a temporary TextLabel to measure text height
 	local tempLabel = utility.new(
 		"TextLabel",
 		{
 			BackgroundTransparency = 1,
-			Size = UDim2.new(0, 280, 0, 1000), -- Wide enough, tall enough
+			Size = UDim2.new(0, 280, 0, 1000),
 			Font = "RobotoMono",
 			Text = lcontent,
 			TextSize = 12,
@@ -601,26 +641,23 @@ function comet:loader(props)
 			Parent = screen
 		}
 	)
-	
-	-- Wait a frame for TextBounds to update
+
 	task.wait()
-	
+
 	local contentHeight = tempLabel.TextBounds.Y
 	tempLabel:Destroy()
-	
-	-- Calculate total loader height
+
 	local titleHeight = 20
 	local contentPadding = 10
 	local buttonHeight = 20
 	local buttonSpacing = 2
 	local totalButtonHeight = (buttonHeight * 2) + buttonSpacing
 	local bottomPadding = 10
-	
+
 	local totalHeight = titleHeight + contentPadding + contentHeight + contentPadding + totalButtonHeight + bottomPadding
-	
-	-- Ensure minimum height
+
 	totalHeight = math.max(totalHeight, 90)
-	
+
 	local outline = utility.new(
 		"Frame",
 		{
@@ -635,7 +672,6 @@ function comet:loader(props)
 			Parent = screen
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -649,7 +685,6 @@ function comet:loader(props)
 			Parent = outline
 		}
 	)
-	--
 	local indent = utility.new(
 		"Frame",
 		{
@@ -663,7 +698,6 @@ function comet:loader(props)
 			Parent = outline2
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -681,7 +715,6 @@ function comet:loader(props)
 			Parent = indent
 		}
 	)
-	--
 	local scripttitle = utility.new(
 			"TextLabel",
 			{
@@ -701,9 +734,7 @@ function comet:loader(props)
 				Parent = indent
 			}
 		)
-	--
 	local buttonStartY = titleHeight + contentPadding + contentHeight + contentPadding
-	--
 	local makebutton = function(name, parent)
 		local button_holder = utility.new(
 			"Frame",
@@ -714,7 +745,6 @@ function comet:loader(props)
 				Parent = parent
 			}
 		)
-		--
 		local button_outline = utility.new(
 			"Frame",
 			{
@@ -728,7 +758,6 @@ function comet:loader(props)
 				Parent = button_holder
 			}
 		)
-		--
 		local button_outline2 = utility.new(
 			"Frame",
 			{
@@ -742,7 +771,6 @@ function comet:loader(props)
 				Parent = button_outline
 			}
 		)
-		--
 		local button_color = utility.new(
 			"Frame",
 			{
@@ -755,7 +783,6 @@ function comet:loader(props)
 				Parent = button_outline2
 			}
 		)
-		--
 		utility.new(
 			"UIGradient",
 			{
@@ -764,7 +791,6 @@ function comet:loader(props)
 				Parent = button_color
 			}
 		)
-		--
 		local button_button = utility.new(
 			"TextButton",
 			{
@@ -781,21 +807,16 @@ function comet:loader(props)
 				Parent = button_holder
 			}
 		)
-		--
 		return {button_holder, button_outline, button_button}
 	end
-	--
 	local close = makebutton("Close", indent)
 	local ok = makebutton("Okay!", indent)
-	--
 	close[1].AnchorPoint = Vector2.new(0.5, 0)
 	close[1].Size = UDim2.new(0.5, 0, 0, 20)
 	close[1].Position = UDim2.new(0.5, 0, 0, buttonStartY)
-	--
 	ok[1].AnchorPoint = Vector2.new(0.5, 0)
 	ok[1].Size = UDim2.new(0.5, 0, 0, 20)
 	ok[1].Position = UDim2.new(0.5, 0, 0, buttonStartY + 22)
-	--
 	close[3].MouseButton1Down:Connect(function()
 		close[2].BorderColor3 = Color3.fromRGB(168, 52, 235)
 		outline:TweenPosition(UDim2.new(-1.5, 0, 0.5, 0), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.75, true)
@@ -805,7 +826,6 @@ function comet:loader(props)
 		wait(0.7)
 		screen:Remove()
 	end)
-	--
 	ok[3].MouseButton1Down:Connect(function()
 		ok[2].BorderColor3 = Color3.fromRGB(168, 52, 235)
 		outline:TweenPosition(UDim2.new(1.5, 0, 0.5, 0), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.75, true)
@@ -815,7 +835,6 @@ function comet:loader(props)
 		wait(0.7)
 		screen:Remove()
 	end)
-	--
 	loader = {
 		["outline"] = outline,
 		["outline2"] = outline2,
@@ -823,25 +842,19 @@ function comet:loader(props)
 		["title"] = title,
 		["scripttitle"] = scripttitle
 	}
-	--
 	setmetatable(loader, loaders)
 	return loader
 end
 
---
 function loaders:toggle()
 	self.outline.Visible = true
 end
---
 function watermarks:toggle(bool)
 	local watermark = self
-	--
 	watermark.outline.Visible = bool
 end
---
 function comet:saveconfig()
 	local cfg = {}
-	--
 	for i,v in pairs(self.pointers) do
 		cfg[i] = {}
 		for c,d in pairs(v) do
@@ -855,10 +868,8 @@ function comet:saveconfig()
 			end
 		end
 	end
-	--
 	return hs:JSONEncode(cfg)
 end
---
 function comet:loadconfig(cfg)
 	local cfg = hs:JSONDecode(readfile(cfg))
 	for i,v in pairs(cfg) do
@@ -873,14 +884,11 @@ function comet:loadconfig(cfg)
 		end
 	end
 end
---
 function comet:settheme(theme,color)
 	local window = self
-	--
 	if window.theme[theme] then
 		window.theme[theme] = color
 	end
-	--
 	if window.themeitems[theme] then
 		for i,v in pairs(window.themeitems[theme]) do
 			for z,x in pairs(v) do
@@ -889,14 +897,12 @@ function comet:settheme(theme,color)
 		end
 	end
 end
---
 function comet:setkey(key)
 	if typeof(key) == "EnumItem" then
 		local window = self
 		window.key = key
 	end
 end
---
 function comet:settoggle(side,bool)
 	if side == "x" then
 		self.x = bool
@@ -904,7 +910,6 @@ function comet:settoggle(side,bool)
 		self.y = bool
 	end
 end
---
 function comet:setfont(font)
 	if font ~= nil then
 		local window = self
@@ -915,7 +920,6 @@ function comet:setfont(font)
 		end
 	end
 end
---
 function comet:settextsize(size)
 	if size ~= nil then
 		local window = self
@@ -926,13 +930,9 @@ function comet:settextsize(size)
 		end
 	end
 end
---
 function comet:page(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
-	-- // variables
 	local page = {}
-	-- // main
 	local tabbutton = utility.new(
 		"Frame",
 		{
@@ -944,7 +944,6 @@ function comet:page(props)
 			Parent = self.tabsbuttons
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -957,7 +956,6 @@ function comet:page(props)
 			Parent = tabbutton
 		}
 	)
-	--
 	local button = utility.new(
 		"TextButton",
 		{
@@ -969,7 +967,6 @@ function comet:page(props)
 			Parent = tabbutton
 		}
 	)
-	--
 	local r_line = utility.new(
 		"Frame",
 		{
@@ -981,7 +978,6 @@ function comet:page(props)
 			Parent = outline
 		}
 	)
-	--
 	local l_line = utility.new(
 		"Frame",
 		{
@@ -994,7 +990,6 @@ function comet:page(props)
 			Parent = outline
 		}
 	)
-	--
 	local line = utility.new(
 		"Frame",
 		{
@@ -1006,7 +1001,6 @@ function comet:page(props)
 			Parent = outline
 		}
 	)
-	--
 	local label = utility.new(
 		"TextLabel",
 		{
@@ -1021,7 +1015,6 @@ function comet:page(props)
 			Parent = outline
 		}
 	)
-	--
 	local pageholder = utility.new(
 		"Frame",
 		{
@@ -1033,7 +1026,6 @@ function comet:page(props)
 			Parent = self.tabs
 		}
 	)
-	--
 	local left = utility.new(
 		"ScrollingFrame",
 		{
@@ -1052,7 +1044,6 @@ function comet:page(props)
 			Parent = pageholder
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -1061,7 +1052,6 @@ function comet:page(props)
 			Parent = left
 		}
 	)
-	--
 	local right = utility.new(
 		"ScrollingFrame",
 		{
@@ -1081,7 +1071,6 @@ function comet:page(props)
 			Parent = pageholder
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -1090,7 +1079,6 @@ function comet:page(props)
 			Parent = right
 		}
 	)
-	-- // page tbl
 	page = {
 		["comet"] = self,
 		["outline"] = outline,
@@ -1103,9 +1091,7 @@ function comet:page(props)
 		["open"] = false,
 		["pointers"] = {}
 	}
-	--
 	table.insert(self.pages,page)
-	--
 	button.MouseButton1Down:Connect(function()
 		if page.open == false then
 			for i,v in pairs(self.pages) do
@@ -1119,9 +1105,7 @@ function comet:page(props)
 					end
 				end
 			end
-			--
 			self:closewindows()
-			--
 			page.page.Visible = true
 			page.open = true
 			page.outline.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
@@ -1129,22 +1113,16 @@ function comet:page(props)
 			page.line.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		self.pointers[tostring(pointer)] = page.pointers
 	end
-	--
 	self.labels[#self.labels+1] = label
-	-- // metatable indexing + return
 	setmetatable(page, pages)
 	return page
 end
---
 function pages:openpage()
 	local page = self
-	--
 	if page.open == false then
 		for i,v in pairs(page.comet.pages) do
 			if v ~= page then
@@ -1157,7 +1135,6 @@ function pages:openpage()
 				end
 			end
 		end
-		--
 		page.page.Visible = true
 		page.open = true
 		page.outline.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
@@ -1165,8 +1142,6 @@ function pages:openpage()
 		page.line.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 	end
 end
---
---
 function pages:remove()
 	local page = self
 	for i, v in pairs(page.comet.pages) do
@@ -1183,16 +1158,12 @@ function pages:remove()
 		page.comet.pages[1]:openpage()
 	end
 end
---
 function pages:section(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local side = props.side or props.Side or props.sectionside or props.Sectionside or props.SectionSide or props.sectionSide or "left"
 	local size = props.size or props.Size or props.yaxis or props.yAxis or props.YAxis or props.Yaxis or 200
 	side = side:lower()
-	-- // variables
 	local section = {}
-	-- // main
 	local sectionholder = utility.new(
 		"Frame",
 		{
@@ -1204,7 +1175,6 @@ function pages:section(props)
 			Parent = self[side]
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -1216,7 +1186,6 @@ function pages:section(props)
 			Parent = sectionholder
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -1228,9 +1197,7 @@ function pages:section(props)
 			Parent = outline
 		}
 	)
-	--
 	table.insert(self.comet.themeitems["accent"]["BackgroundColor3"],color)
-	--
 	local content = utility.new(
 		"Frame",
 		{
@@ -1242,7 +1209,6 @@ function pages:section(props)
 			Parent = outline
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -1258,7 +1224,6 @@ function pages:section(props)
 			Parent = outline
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -1267,7 +1232,6 @@ function pages:section(props)
 			Parent = content
 		}
 	)
-	-- // section tbl
 	section = {
 		["comet"] = self.comet,
 		["sectionholder"] = sectionholder,
@@ -1275,30 +1239,22 @@ function pages:section(props)
 		["content"] = content,
 		["pointers"] = {}
 	}
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = section.pointers
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
-	-- // metatable indexing + return
 	setmetatable(section, sections)
 	return section
 end
---
 function pages:multisection(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local side = props.side or props.Side or props.sectionside or props.Sectionside or props.SectionSide or props.sectionSide or "left"
 	local size = props.size or props.Size or props.yaxis or props.yAxis or props.YAxis or props.Yaxis or 200
 	side = side:lower()
-	-- // variables
 	local multisection = {}
-	-- // main
 	local sectionholder = utility.new(
 		"Frame",
 		{
@@ -1310,7 +1266,6 @@ function pages:multisection(props)
 			Parent = self[side]
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -1322,7 +1277,6 @@ function pages:multisection(props)
 			Parent = sectionholder
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -1334,9 +1288,7 @@ function pages:multisection(props)
 			Parent = outline
 		}
 	)
-	--
 	table.insert(self.comet.themeitems["accent"]["BackgroundColor3"],color)
-	--
 	local tabsholder = utility.new(
 		"Frame",
 		{
@@ -1348,7 +1300,6 @@ function pages:multisection(props)
 			Parent = outline
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -1364,7 +1315,6 @@ function pages:multisection(props)
 			Parent = outline
 		}
 	)
-	--
 	local buttons = utility.new(
 		"Frame",
 		{
@@ -1376,7 +1326,6 @@ function pages:multisection(props)
 			Parent = tabsholder
 		}
 	)
-	--
 	local tabs = utility.new(
 		"Frame",
 		{
@@ -1390,7 +1339,6 @@ function pages:multisection(props)
 			Parent = tabsholder
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -1399,7 +1347,6 @@ function pages:multisection(props)
 			Parent = buttons
 		}
 	)
-	--
 	local tabs_outline = utility.new(
 		"Frame",
 		{
@@ -1413,7 +1360,6 @@ function pages:multisection(props)
 			Parent = tabs
 		}
 	)
-	-- // section tbl
 	multisection = {
 		["comet"] = self.comet,
 		["sectionholder"] = sectionholder,
@@ -1425,26 +1371,19 @@ function pages:multisection(props)
 		["tabs_outline"] = tabs_outline,
 		["pointers"] = {}
 	}
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = multisection.pointers
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
-	-- // metatable indexing + return
 	setmetatable(multisection,multisections)
 	return multisection
 end
---
 function multisections:section(props)
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
-	-- // variables
 	local mssection = {}
-	-- // main
 	local tabbutton = utility.new(
 		"Frame",
 		{
@@ -1456,7 +1395,6 @@ function multisections:section(props)
 			Parent = self.buttons
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -1469,7 +1407,6 @@ function multisections:section(props)
 			Parent = tabbutton
 		}
 	)
-	--
 	local button = utility.new(
 		"TextButton",
 		{
@@ -1481,7 +1418,6 @@ function multisections:section(props)
 			Parent = tabbutton
 		}
 	)
-	--
 	local r_line = utility.new(
 		"Frame",
 		{
@@ -1493,7 +1429,6 @@ function multisections:section(props)
 			Parent = outline
 		}
 	)
-	--
 	local l_line = utility.new(
 		"Frame",
 		{
@@ -1506,7 +1441,6 @@ function multisections:section(props)
 			Parent = outline
 		}
 	)
-	--
 	local line = utility.new(
 		"Frame",
 		{
@@ -1518,7 +1452,6 @@ function multisections:section(props)
 			Parent = outline
 		}
 	)
-	--
 	local label = utility.new(
 		"TextLabel",
 		{
@@ -1533,10 +1466,7 @@ function multisections:section(props)
 			Parent = outline
 		}
 	)
-	--
-	-- Check if this is the first section
 	local isFirst = #self.mssections == 0
-	--
 	local content = utility.new(
 		"Frame",
 		{
@@ -1549,7 +1479,6 @@ function multisections:section(props)
 			Parent = self.tabs_outline
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -1558,7 +1487,6 @@ function multisections:section(props)
 			Parent = content
 		}
 	)
-	-- // mssection tbl
 	mssection = {
 		["comet"] = self.comet,
 		["outline"] = outline,
@@ -1569,16 +1497,12 @@ function multisections:section(props)
 		["open"] = isFirst,
 		["pointers"] = {}
 	}
-	--
 	table.insert(self.mssections,mssection)
-	--
-	-- If this is the first section, set it as active
 	if isFirst then
 		mssection.outline.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 		mssection.line.Size = UDim2.new(1,0,0,3)
 		mssection.line.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 	end
-	--
 	button.MouseButton1Down:Connect(function()
 		if mssection.open == false then
 			for i,v in pairs(self.mssections) do
@@ -1592,9 +1516,7 @@ function multisections:section(props)
 					end
 				end
 			end
-			--
 			mssection.comet:closewindows()
-			--
 			mssection.content.Visible = true
 			mssection.open = true
 			mssection.outline.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
@@ -1602,29 +1524,21 @@ function multisections:section(props)
 			mssection.line.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = mssection.pointers
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = label
-	-- // metatable indexing + return
 	setmetatable(mssection,mssections)
 	return mssection
 end
---
 function sections:toggle(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local def = props.def or props.Def or props.default or props.Default or props.toggle or props.Toggle or props.toggled or props.Toggled or false
 	local callback = props.callback or props.callBack or props.CallBack or props.Callback or function()end
-	-- // variables
 	local toggle = {}
-	-- // main
 	local toggleholder = utility.new(
 		"Frame",
 		{
@@ -1633,7 +1547,6 @@ function sections:toggle(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -1645,7 +1558,6 @@ function sections:toggle(props)
 			Parent = toggleholder
 		}
 	)
-	--
 	local button = utility.new(
 		"TextButton",
 		{
@@ -1657,7 +1569,6 @@ function sections:toggle(props)
 			Parent = toggleholder
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -1673,12 +1584,10 @@ function sections:toggle(props)
 			Parent = toggleholder
 		}
 	)
-	--
 	local col = Color3.fromRGB(20, 20, 20)
 	if def then
 		col = self.comet.theme.accent
 	end
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -1693,7 +1602,6 @@ function sections:toggle(props)
 	if def then
 		table.insert(self.comet.themeitems["accent"]["BackgroundColor3"],color)
 	end
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -1702,7 +1610,6 @@ function sections:toggle(props)
 			Parent = color
 		}
 	)
-	-- // toggle tbl
 	toggle = {
 		["comet"] = self.comet,
 		["toggleholder"] = toggleholder,
@@ -1711,7 +1618,6 @@ function sections:toggle(props)
 		["callback"] = callback,
 		["current"] = def
 	}
-	--
 	button.MouseButton1Down:Connect(function()
 		if toggle.current then
 			toggle.callback(false)
@@ -1728,21 +1634,16 @@ function sections:toggle(props)
 			toggle.current = true
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = toggle
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
-	-- // metatable indexing + return
 	setmetatable(toggle, toggles)
 	return toggle
 end
---
 function toggles:set(bool)
 	if bool ~= nil then
 		local toggle = self
@@ -1760,14 +1661,10 @@ function toggles:set(bool)
 		end
 	end
 end
---
 function sections:button(props)
-	-- // properties
 	local name = props.name or props.Name or "new button"
 	local callback = props.callback or props.callBack or props.CallBack or props.Callback or function()end
-	-- // variables
 	local button = {}
-	-- // main
 	local buttonholder = utility.new(
 		"Frame",
 		{
@@ -1776,7 +1673,6 @@ function sections:button(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -1788,7 +1684,6 @@ function sections:button(props)
 			Parent = buttonholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -1800,7 +1695,6 @@ function sections:button(props)
 			Parent = outline
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -1810,7 +1704,6 @@ function sections:button(props)
 			Parent = outline2
 		}
 	)
-	--
 	local gradient = utility.new(
 		"UIGradient",
 		{
@@ -1819,7 +1712,6 @@ function sections:button(props)
 			Parent = color
 		}
 	)
-	--
 	local buttonpress = utility.new(
 		"TextButton",
 		{
@@ -1835,7 +1727,6 @@ function sections:button(props)
 			Parent = buttonholder
 		}
 	)
-	--
 	buttonpress.MouseButton1Down:Connect(function()
 		callback()
 		outline.BorderColor3 = self.comet.theme.accent
@@ -1847,19 +1738,14 @@ function sections:button(props)
 			table.remove(self.comet.themeitems["accent"]["BorderColor3"],find)
 		end
 	end)
-	-- // button tbl
 	button = {
 		["comet"] = self.comet
 	}
-	--
 	self.comet.labels[#self.comet.labels+1] = buttonpress
-	-- // metatable indexing + return
 	setmetatable(button, buttons)
 	return button
 end
---
 function sections:slider(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local def = props.def or props.Def or props.default or props.Default or 0
 	local max = props.max or props.Max or props.maximum or props.Maximum or 100
@@ -1869,9 +1755,7 @@ function sections:slider(props)
 	local measurement = props.measurement or props.Measurement or props.digit or props.Digit or props.calc or props.Calc or ""
 	local callback = props.callback or props.callBack or props.CallBack or props.Callback or function()end
 	def = math.clamp(def,min,max)
-	-- // variables
 	local slider = {}
-	-- // main
 	local sliderholder = utility.new(
 		"Frame",
 		{
@@ -1880,7 +1764,6 @@ function sections:slider(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -1893,7 +1776,6 @@ function sections:slider(props)
 			Parent = sliderholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -1904,8 +1786,7 @@ function sections:slider(props)
 			Size = UDim2.new(1,0,1,0),
 			Parent = outline
 		}
-	)	
-	--
+	)
 	local value = utility.new(
 		"TextLabel",
 		{
@@ -1921,7 +1802,6 @@ function sections:slider(props)
 			Parent = outline
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -1931,7 +1811,6 @@ function sections:slider(props)
 			Parent = outline2
 		}
 	)
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -1940,7 +1819,6 @@ function sections:slider(props)
 			Parent = color
 		}
 	)
-	--
 	local slide = utility.new(
 		"Frame",
 		{
@@ -1952,7 +1830,6 @@ function sections:slider(props)
 		}
 	)
 	table.insert(self.comet.themeitems["accent"]["BackgroundColor3"],slide)
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -1961,7 +1838,6 @@ function sections:slider(props)
 			Parent = slide
 		}
 	)
-	--
 	local sliderbutton = utility.new(
 		"TextButton",
 		{
@@ -1973,7 +1849,6 @@ function sections:slider(props)
 			Parent = sliderholder
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -1989,7 +1864,6 @@ function sections:slider(props)
 			Parent = sliderholder
 		}
 	)
-	-- // slider tbl
 	slider = {
 		["comet"] = self.comet,
 		["outline"] = outline,
@@ -2006,7 +1880,6 @@ function sections:slider(props)
 		["rounding"] = rounding,
 		["callback"] = callback
 	}
-	--
 	local function slide()
 		local size = math.clamp(plr:GetMouse().X - slider.color.AbsolutePosition.X ,0 ,slider.color.AbsoluteSize.X)
 		local result = (slider.max - slider.min) / slider.color.AbsoluteSize.X * size + slider.min
@@ -2032,20 +1905,17 @@ function sections:slider(props)
 			end
 		end
 	end
-	--
 	sliderbutton.MouseButton1Down:Connect(function()
 		slider.holding = true
 		slide()
 		table.insert(self.comet.themeitems["accent"]["BorderColor3"],outline)
 		outline.BorderColor3 = self.comet.theme.accent
 	end)
-	--
 	uis.InputChanged:Connect(function()
 		if slider.holding then
 			slide()
 		end
 	end)
-	--
 	uis.InputEnded:Connect(function(Input)
 		if Input.UserInputType.Name == 'MouseButton1' and slider.holding then
 			slider.holding = false
@@ -2056,22 +1926,17 @@ function sections:slider(props)
 			end
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = slider
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
 	self.comet.labels[#self.comet.labels+1] = value
-	-- // metatable indexing + return
 	setmetatable(slider, sliders)
 	return slider
 end
---
 function sliders:set(value)
 	local size = math.clamp((self.color.AbsoluteSize.X / (self.max - self.min) * (value - self.min)) ,0 ,self.color.AbsoluteSize.X)
 	local result = value
@@ -2097,40 +1962,35 @@ function sliders:set(value)
 		end
 	end
 end
---
 function comet:closewindows(ignore)
 	local window = self
-	--
 	for i,v in pairs(window.dropdowns) do
 		if v ~= ignore then
 			if v.open then
 				v.optionsholder.Visible = false
-				v.indicator.Text = "-"
+				v.indicator.Text = "+"
 				v.open = false
 			end
 		end
 	end
-	--
 	for i,v in pairs(window.multiboxes) do
 		if v ~= ignore then
 			if v.open then
 				v.optionsholder.Visible = false
-				v.indicator.Text = "-"
+				v.indicator.Text = "+"
 				v.open = false
 			end
 		end
 	end
-	--
 	for i,v in pairs(window.buttonboxs) do
 		if v ~= ignore then
 			if v.open then
 				v.optionsholder.Visible = false
-				v.indicator.Text = "-"
+				v.indicator.Text = "+"
 				v.open = false
 			end
 		end
 	end
-	--
 	for i,v in pairs(window.colorpickers) do
 		if v ~= ignore then
 			if v.open then
@@ -2140,17 +2000,17 @@ function comet:closewindows(ignore)
 		end
 	end
 end
---
 function sections:dropdown(props)
-	-- // properties
+	local multi = props.multi or props.Multi or props.multiselect or props.MultiSelect or props.multiple or props.Multiple or false
+	if multi then
+		return self:multibox(props)
+	end
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local def = props.def or props.Def or props.default or props.Default or ""
 	local max = props.max or props.Max or props.maximum or props.Maximum or 4
 	local options = props.options or props.Options or props.Settings or props.settings or {}
 	local callback = props.callback or props.callBack or props.CallBack or props.Callback or function()end
-	-- // variables
 	local dropdown = {}
-	-- // main
 	local dropdownholder = utility.new(
 		"Frame",
 		{
@@ -2160,7 +2020,6 @@ function sections:dropdown(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -2173,7 +2032,6 @@ function sections:dropdown(props)
 			Parent = dropdownholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -2186,7 +2044,6 @@ function sections:dropdown(props)
 			Parent = outline
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -2197,7 +2054,6 @@ function sections:dropdown(props)
 			Parent = outline2
 		}
 	)
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -2206,7 +2062,6 @@ function sections:dropdown(props)
 			Parent = color
 		}
 	)
-	--
 	local value = utility.new(
 		"TextLabel",
 		{
@@ -2224,7 +2079,6 @@ function sections:dropdown(props)
 			Parent = outline
 		}
 	)
-	--
 	local indicator = utility.new(
 		"TextLabel",
 		{
@@ -2242,7 +2096,6 @@ function sections:dropdown(props)
 			Parent = outline
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -2258,7 +2111,6 @@ function sections:dropdown(props)
 			Parent = dropdownholder
 		}
 	)
-	--
 	local dropdownbutton = utility.new(
 		"TextButton",
 		{
@@ -2270,7 +2122,6 @@ function sections:dropdown(props)
 			Parent = dropdownholder
 		}
 	)
-	--
 	local optionsholder = utility.new(
 		"Frame",
 		{
@@ -2284,11 +2135,8 @@ function sections:dropdown(props)
 			Parent = dropdownholder
 		}
 	)
-	--
 	local size = #options
-	--
 	size = math.clamp(size,1,max)
-	--
 	local optionsoutline = utility.new(
 		"ScrollingFrame",
 		{
@@ -2309,7 +2157,6 @@ function sections:dropdown(props)
 			Parent = optionsholder
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -2317,7 +2164,6 @@ function sections:dropdown(props)
 			Parent = optionsoutline
 		}
 	)
-	-- // dropdown tbl
 	dropdown = {
 		["comet"] = self.comet,
 		["optionsholder"] = optionsholder,
@@ -2330,9 +2176,7 @@ function sections:dropdown(props)
 		["current"] = def,
 		["callback"] = callback
 	}
-	--
 	table.insert(dropdown.comet.dropdowns,dropdown)
-	--
 	for i,v in pairs(options) do
 		local ddoptionbutton = utility.new(
 			"TextButton",
@@ -2345,7 +2189,6 @@ function sections:dropdown(props)
 				Parent = optionsoutline
 			}
 		)
-		--
 		local ddoptiontitle = utility.new(
 			"TextLabel",
 			{
@@ -2364,13 +2207,9 @@ function sections:dropdown(props)
 				Parent = ddoptionbutton
 			}
 		)
-		--
 		self.comet.labels[#self.comet.labels+1] = ddoptiontitle
-		--
 		table.insert(dropdown.titles,ddoptiontitle)
-		--
 		if v == dropdown.current then ddoptiontitle.TextColor3 = self.comet.theme.accent end
-		--
 		ddoptionbutton.MouseButton1Down:Connect(function()
 			optionsholder.Visible = false
 			dropdown.open = false
@@ -2387,7 +2226,6 @@ function sections:dropdown(props)
 			dropdown.callback(v)
 		end)
 	end
-	--
 	dropdownbutton.MouseButton1Down:Connect(function()
 		dropdown.comet:closewindows(dropdown)
 		for i,v in pairs(dropdown.titles) do
@@ -2405,32 +2243,24 @@ function sections:dropdown(props)
 			indicator.Text = "+"
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = dropdown
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
 	self.comet.labels[#self.comet.labels+1] = value
-	-- // metatable indexing + return
 	setmetatable(dropdown, dropdowns)
 	return dropdown
 end
---
 function sections:buttonbox(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local def = props.def or props.Def or props.default or props.Default or ""
 	local max = props.max or props.Max or props.maximum or props.Maximum or 4
 	local options = props.options or props.Options or props.Settings or props.settings or {}
 	local callback = props.callback or props.callBack or props.CallBack or props.Callback or function()end
-	-- // variables
 	local buttonbox = {}
-	-- // main
 	local buttonboxholder = utility.new(
 		"Frame",
 		{
@@ -2440,7 +2270,6 @@ function sections:buttonbox(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -2453,7 +2282,6 @@ function sections:buttonbox(props)
 			Parent = buttonboxholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -2466,7 +2294,6 @@ function sections:buttonbox(props)
 			Parent = outline
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -2477,7 +2304,6 @@ function sections:buttonbox(props)
 			Parent = outline2
 		}
 	)
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -2486,7 +2312,6 @@ function sections:buttonbox(props)
 			Parent = color
 		}
 	)
-	--
 	local indicator = utility.new(
 		"TextLabel",
 		{
@@ -2504,7 +2329,6 @@ function sections:buttonbox(props)
 			Parent = outline
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -2520,7 +2344,6 @@ function sections:buttonbox(props)
 			Parent = buttonboxholder
 		}
 	)
-	--
 	local buttonboxbutton = utility.new(
 		"TextButton",
 		{
@@ -2532,7 +2355,6 @@ function sections:buttonbox(props)
 			Parent = buttonboxholder
 		}
 	)
-	--
 	local optionsholder = utility.new(
 		"Frame",
 		{
@@ -2546,11 +2368,8 @@ function sections:buttonbox(props)
 			Parent = buttonboxholder
 		}
 	)
-	--
 	local size = #options
-	--
 	size = math.clamp(size,1,max)
-	--
 	local optionsoutline = utility.new(
 		"ScrollingFrame",
 		{
@@ -2571,7 +2390,6 @@ function sections:buttonbox(props)
 			Parent = optionsholder
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -2579,7 +2397,6 @@ function sections:buttonbox(props)
 			Parent = optionsoutline
 		}
 	)
-	-- // buttonbox tbl
 	buttonbox = {
 		["comet"] = self.comet,
 		["optionsholder"] = optionsholder,
@@ -2591,9 +2408,7 @@ function sections:buttonbox(props)
 		["current"] = def,
 		["callback"] = callback
 	}
-	--
 	table.insert(buttonbox.comet.buttonboxs,buttonbox)
-	--
 	for i,v in pairs(options) do
 		local bboptionbutton = utility.new(
 			"TextButton",
@@ -2606,7 +2421,6 @@ function sections:buttonbox(props)
 				Parent = optionsoutline
 			}
 		)
-		--
 		local bboptiontitle = utility.new(
 			"TextLabel",
 			{
@@ -2625,11 +2439,8 @@ function sections:buttonbox(props)
 				Parent = bboptionbutton
 			}
 		)
-		--
 		self.comet.labels[#self.comet.labels+1] = bboptiontitle
-		--
 		table.insert(buttonbox.titles,bboptiontitle)
-		--
 		bboptionbutton.MouseButton1Down:Connect(function()
 			optionsholder.Visible = false
 			buttonbox.open = false
@@ -2638,7 +2449,6 @@ function sections:buttonbox(props)
 			buttonbox.callback(v)
 		end)
 	end
-	--
 	buttonboxbutton.MouseButton1Down:Connect(function()
 		buttonbox.comet:closewindows(buttonbox)
 		optionsholder.Visible = not buttonbox.open
@@ -2649,21 +2459,16 @@ function sections:buttonbox(props)
 			indicator.Text = "+"
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = buttonbox
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
-	-- // metatable indexing + return
 	setmetatable(buttonbox, buttonboxs)
 	return buttonbox
 end
---
 function dropdowns:set(value)
 	if value ~= nil then
 		local dropdown = self
@@ -2681,9 +2486,7 @@ function dropdowns:set(value)
 		end
 	end
 end
---
 function sections:multibox(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local def = props.def or props.Def or props.default or props.Default or {}
 	local max = props.max or props.Max or props.maximum or props.Maximum or 4
@@ -2703,9 +2506,7 @@ function sections:multibox(props)
 			defstr = defstr..v
 		end
 	end
-	-- // variables
 	local multibox = {}
-	-- // main
 	local multiboxholder = utility.new(
 		"Frame",
 		{
@@ -2715,7 +2516,6 @@ function sections:multibox(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -2728,7 +2528,6 @@ function sections:multibox(props)
 			Parent = multiboxholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -2741,7 +2540,6 @@ function sections:multibox(props)
 			Parent = outline
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -2752,7 +2550,6 @@ function sections:multibox(props)
 			Parent = outline2
 		}
 	)
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -2761,7 +2558,6 @@ function sections:multibox(props)
 			Parent = color
 		}
 	)
-	--
 	local value = utility.new(
 		"TextLabel",
 		{
@@ -2779,7 +2575,6 @@ function sections:multibox(props)
 			Parent = outline
 		}
 	)
-	--
 	local indicator = utility.new(
 		"TextLabel",
 		{
@@ -2797,7 +2592,6 @@ function sections:multibox(props)
 			Parent = outline
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -2813,7 +2607,6 @@ function sections:multibox(props)
 			Parent = multiboxholder
 		}
 	)
-	--
 	local dropdownbutton = utility.new(
 		"TextButton",
 		{
@@ -2825,7 +2618,6 @@ function sections:multibox(props)
 			Parent = multiboxholder
 		}
 	)
-	--
 	local optionsholder = utility.new(
 		"Frame",
 		{
@@ -2839,11 +2631,8 @@ function sections:multibox(props)
 			Parent = multiboxholder
 		}
 	)
-	--
 	local size = #options
-	--
 	size = math.clamp(size,1,max)
-	--
 	local optionsoutline = utility.new(
 		"ScrollingFrame",
 		{
@@ -2864,7 +2653,6 @@ function sections:multibox(props)
 			Parent = optionsholder
 		}
 	)
-	--
 	utility.new(
 		"UIListLayout",
 		{
@@ -2872,7 +2660,6 @@ function sections:multibox(props)
 			Parent = optionsoutline
 		}
 	)
-	-- // dropdown tbl
 	multibox = {
 		["comet"] = self.comet,
 		["indicator"] = indicator,
@@ -2884,9 +2671,7 @@ function sections:multibox(props)
 		["current"] = def,
 		["callback"] = callback
 	}
-	--
 	table.insert(multibox.comet.multiboxes,multibox)
-	--
 	for i,v in pairs(options) do
 		local ddoptionbutton = utility.new(
 			"TextButton",
@@ -2899,7 +2684,6 @@ function sections:multibox(props)
 				Parent = optionsoutline
 			}
 		)
-		--
 		local ddoptiontitle = utility.new(
 			"TextLabel",
 			{
@@ -2918,13 +2702,9 @@ function sections:multibox(props)
 				Parent = ddoptionbutton
 			}
 		)
-		--
 		self.comet.labels[#self.comet.labels+1] = ddoptiontitle
-		--
 		table.insert(multibox.titles,ddoptiontitle)
-		--
 		for c,b in pairs(def) do if v == b then ddoptiontitle.TextColor3 = self.comet.theme.accent end end
-		--
 		ddoptionbutton.MouseButton1Down:Connect(function()
 			local find = table.find(multibox.current,v)
 			if find == nil then
@@ -2969,7 +2749,6 @@ function sections:multibox(props)
 			end
 		end)
 	end
-	--
 	dropdownbutton.MouseButton1Down:Connect(function()
 		multibox.comet:closewindows(multibox)
 		for i,v in pairs(multibox.titles) do
@@ -2985,22 +2764,17 @@ function sections:multibox(props)
 			indicator.Text = "+"
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = multibox
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = value
 	self.comet.labels[#self.comet.labels+1] = title
-	-- // metatable indexing + return
 	setmetatable(multibox, multiboxs)
 	return multibox
 end
---
 function buttonboxs:set(value)
 	if value ~= nil then
 		local dropdown = self
@@ -3010,7 +2784,6 @@ function buttonboxs:set(value)
 		end
 	end
 end
---
 function multiboxs:set(tbl)
 	if tbl then
 		local multibox = self
@@ -3021,7 +2794,6 @@ function multiboxs:set(tbl)
 					table.insert(multibox.current,v)
 				end
 			end
-			--
 			for i,v in pairs(multibox.titles) do
 				if v.TextColor3 == multibox.comet.theme.accent then
 					v.TextColor3 = Color3.fromRGB(255,255,255)
@@ -3030,7 +2802,6 @@ function multiboxs:set(tbl)
 					v.TextColor3 = multibox.comet.theme.accent
 				end
 			end
-			--
 			local str = ""
 			if #multibox.current > 1 then
 				for i,v in pairs(multibox.current) do
@@ -3045,21 +2816,18 @@ function multiboxs:set(tbl)
 					str = str..v
 				end
 			end
-			--
 			multibox.value.Text = str
+			multibox.callback(multibox.current)
 		end
 	end
 end
---
+
 function sections:textbox(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local def = props.def or props.Def or props.default or props.Default or ""
 	local placeholder = props.placeholder or props.Placeholder or props.placeHolder or props.PlaceHolder or props.placeholdertext or props.PlaceHolderText or props.PlaceHoldertext or props.placeHolderText or props.placeHoldertext or props.Placeholdertext or props.PlaceholderText or props.placeholderText or ""
 	local callback = props.callback or props.callBack or props.CallBack or props.Callback or function()end
-	-- // variables
 	local textbox = {}
-	-- // main
 	local textboxholder = utility.new(
 		"Frame",
 		{
@@ -3069,7 +2837,6 @@ function sections:textbox(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -3082,7 +2849,6 @@ function sections:textbox(props)
 			Parent = textboxholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -3094,7 +2860,6 @@ function sections:textbox(props)
 			Parent = outline
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -3104,7 +2869,6 @@ function sections:textbox(props)
 			Parent = outline2
 		}
 	)
-	--
 	local gradient = utility.new(
 		"UIGradient",
 		{
@@ -3113,7 +2877,6 @@ function sections:textbox(props)
 			Parent = color
 		}
 	)
-	--
 	local button = utility.new(
 		"TextButton",
 		{
@@ -3129,7 +2892,6 @@ function sections:textbox(props)
 			Parent = textboxholder
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -3145,7 +2907,6 @@ function sections:textbox(props)
 			Parent = textboxholder
 		}
 	)
-	--
 	local tbox = utility.new(
 		"TextBox",
 		{
@@ -3163,23 +2924,19 @@ function sections:textbox(props)
 			Parent = textboxholder
 		}
 	)
-	-- // textbox tbl
 	textbox = {
 		["comet"] = self.comet,
 		["tbox"] = tbox,
 		["current"] = def,
 		["callback"] = callback
 	}
-	--
 	button.MouseButton1Down:Connect(function()
 		tbox:CaptureFocus()
 	end)
-	--
 	tbox.Focused:Connect(function()
 		outline.BorderColor3 = self.comet.theme.accent
 		table.insert(self.comet.themeitems["accent"]["BorderColor3"],outline)
 	end)
-	--
 	tbox.FocusLost:Connect(function(enterPressed)
 		textbox.current = tbox.Text
 		callback(tbox.Text)
@@ -3189,38 +2946,29 @@ function sections:textbox(props)
 			table.remove(self.comet.themeitems["accent"]["BorderColor3"],find)
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = textbox
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
 	self.comet.labels[#self.comet.labels+1] = tbox
-	-- // metatable indexing + return
 	setmetatable(textbox, textboxs)
 	return textbox
 end
---
 function textboxs:set(value)
 	self.tbox.Text = value
 	self.current = value
 	self.callback(value)
 end
---
 function sections:keybind(props)
-	-- // properties
 	local name = props.name or props.Name or props.page or props.Page or props.pagename or props.Pagename or props.PageName or props.pageName or "new ui"
 	local def = props.def or props.Def or props.default or props.Default or nil
 	local callback = props.callback or props.callBack or props.CallBack or props.Callback or function()end
 	local allowed = props.allowed or props.Allowed or 1
-	--
 	local default = ".."
 	local typeis = nil
-	--
 	if typeof(def) == "EnumItem" then
 		if def == Enum.UserInputType.MouseButton1 then
 			if allowed == 1 then
@@ -3247,9 +2995,7 @@ function sections:keybind(props)
 			typeis = "KeyCode"
 		end
 	end
-	-- // variables
 	local keybind = {}
-	-- // main
 	local keybindholder = utility.new(
 		"Frame",
 		{
@@ -3258,7 +3004,6 @@ function sections:keybind(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -3272,7 +3017,6 @@ function sections:keybind(props)
 			Parent = keybindholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -3285,7 +3029,6 @@ function sections:keybind(props)
 			Parent = outline
 		}
 	)
-	--
 	local value = utility.new(
 		"TextLabel",
 		{
@@ -3301,9 +3044,7 @@ function sections:keybind(props)
 			Parent = outline
 		}
 	)
-	--
 	outline.Size = UDim2.new(0,value.TextBounds.X+20,1,0)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -3314,7 +3055,6 @@ function sections:keybind(props)
 			Parent = outline2
 		}
 	)
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -3323,7 +3063,6 @@ function sections:keybind(props)
 			Parent = color
 		}
 	)
-	--
 	local button = utility.new(
 		"TextButton",
 		{
@@ -3339,7 +3078,6 @@ function sections:keybind(props)
 			Parent = keybindholder
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -3355,7 +3093,6 @@ function sections:keybind(props)
 			Parent = keybindholder
 		}
 	)
-	-- // keybind tbl
 	keybind = {
 		["comet"] = self.comet,
 		["down"] = false,
@@ -3366,7 +3103,6 @@ function sections:keybind(props)
 		["pressed"] = false,
 		["callback"] = callback
 	}
-	--
 	button.MouseButton1Down:Connect(function()
 		if keybind.down == false then
 			outline.BorderColor3 = self.comet.theme.accent
@@ -3375,7 +3111,6 @@ function sections:keybind(props)
 			keybind.down = true
 		end
 	end)
-	--
 	button.MouseButton2Down:Connect(function()
 		keybind.down = false
 		keybind.current = {nil,nil}
@@ -3387,7 +3122,6 @@ function sections:keybind(props)
 		value.Text = ".."
 		outline.Size = UDim2.new(0,value.TextBounds.X+20,1,0)
 	end)
-	--
 	local function turn(typeis,current)
 		outline.Size = UDim2.new(0,value.TextBounds.X+20,1,0)
 		keybind.down = false
@@ -3398,7 +3132,6 @@ function sections:keybind(props)
 			table.remove(self.comet.themeitems["accent"]["BorderColor3"],find)
 		end
 	end
-	--
 	uis.InputBegan:Connect(function(Input)
 		if keybind.down then
 			if Input.UserInputType == Enum.UserInputType.Keyboard then
@@ -3428,22 +3161,17 @@ function sections:keybind(props)
 			end
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = keybind
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
 	self.comet.labels[#self.comet.labels+1] = value
-	-- // metatable indexing + return
 	setmetatable(keybind, keybinds)
 	return keybind
 end
---
 function keybinds:set(key)
 	if key then
 		if typeof(key) == "EnumItem" or typeof(key) == "table" then
@@ -3456,9 +3184,7 @@ function keybinds:set(key)
 			end
 			local keybind = self
 			local typeis = ""
-			--
 			local default = ".."
-			--
 			if key == Enum.UserInputType.MouseButton1 then
 				if keybind.allowed == 1 then
 					default = "MB1"
@@ -3483,12 +3209,10 @@ function keybinds:set(key)
 				end
 				typeis = "KeyCode"
 			end
-			--
 			keybind.value.Text = default
 			keybind.current = {typeis,utility.splitenum(key)}
 			keybind.callback(keybind.current)
 			keybind.outline.Size = UDim2.new(0,keybind.value.TextBounds.X+20,1,0)
-			--
 			if keybind.down then
 				keybind.down = false
 				keybind.outline.BorderColor3 = Color3.fromRGB(12, 12, 12)
@@ -3500,18 +3224,13 @@ function keybinds:set(key)
 		end
 	end
 end
---
 function sections:colorpicker(props)
-	-- // properties
 	local name = props.name or props.Name or "new colorpicker"
 	local cpname = props.cpname or props.Cpname or props.CPname or props.CPName or props.cPname or props.cpName or props.colorpickername or nil
 	local def = props.def or props.Def or props.default or props.Default or Color3.fromRGB(255,255,255)
 	local callback = props.callback or props.callBack or props.CallBack or props.Callback or function()end
-	--
 	local h,s,v = def:ToHSV()
-	-- // variables
 	local colorpicker = {}
-	-- // main
 	local colorpickerholder = utility.new(
 		"Frame",
 		{
@@ -3521,7 +3240,6 @@ function sections:colorpicker(props)
 			Parent = self.content
 		}
 	)
-	--
 	local outline = utility.new(
 		"Frame",
 		{
@@ -3535,7 +3253,6 @@ function sections:colorpicker(props)
 			Parent = colorpickerholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -3547,7 +3264,6 @@ function sections:colorpicker(props)
 			Parent = outline
 		}
 	)
-	--
 	local cpcolor = utility.new(
 		"Frame",
 		{
@@ -3557,7 +3273,6 @@ function sections:colorpicker(props)
 			Parent = outline2
 		}
 	)
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -3566,7 +3281,6 @@ function sections:colorpicker(props)
 			Parent = cpcolor
 		}
 	)
-	--
 	local title = utility.new(
 		"TextLabel",
 		{
@@ -3582,7 +3296,6 @@ function sections:colorpicker(props)
 			Parent = colorpickerholder
 		}
 	)
-	--
 	local button = utility.new(
 		"TextButton",
 		{
@@ -3598,7 +3311,6 @@ function sections:colorpicker(props)
 			Parent = colorpickerholder
 		}
 	)
-	--
 	local cpholder = utility.new(
 		"Frame",
 		{
@@ -3614,7 +3326,6 @@ function sections:colorpicker(props)
 			Parent = colorpickerholder
 		}
 	)
-	--
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -3627,7 +3338,6 @@ function sections:colorpicker(props)
 			Parent = cpholder
 		}
 	)
-	--
 	local color = utility.new(
 		"Frame",
 		{
@@ -3640,9 +3350,7 @@ function sections:colorpicker(props)
 			Parent = outline2
 		}
 	)
-	--
 	table.insert(self.comet.themeitems["accent"]["BackgroundColor3"],color)
-	--
 	local cptitle = utility.new(
 		"TextLabel",
 		{
@@ -3660,7 +3368,6 @@ function sections:colorpicker(props)
 			Parent = outline2
 		}
 	)
-	--
 	local cpholder2 = utility.new(
 		"Frame",
 		{
@@ -3675,7 +3382,6 @@ function sections:colorpicker(props)
 			Parent = outline2
 		}
 	)
-	--
 	local outline3 = utility.new(
 		"Frame",
 		{
@@ -3688,7 +3394,6 @@ function sections:colorpicker(props)
 			Parent = cpholder2
 		}
 	)
-	--
 	local cpimage = utility.new(
 		"ImageButton",
 		{
@@ -3701,7 +3406,6 @@ function sections:colorpicker(props)
 			Parent = outline3
 		}
 	)
-	--
 	local cpcursor = utility.new(
 		"ImageLabel",
 		{
@@ -3715,7 +3419,6 @@ function sections:colorpicker(props)
 			Parent = cpimage
 		}
 	)
-	--
 	local huepicker = utility.new(
 		"Frame",
 		{
@@ -3730,7 +3433,6 @@ function sections:colorpicker(props)
 			Parent = outline2
 		}
 	)
-	--
 	local outline4 = utility.new(
 		"Frame",
 		{
@@ -3743,7 +3445,6 @@ function sections:colorpicker(props)
 			Parent = huepicker
 		}
 	)
-	--
 	local huebutton = utility.new(
 		"TextButton",
 		{
@@ -3760,7 +3461,6 @@ function sections:colorpicker(props)
 			Parent = huepicker
 		}
 	)
-	--
 	utility.new(
 		"UIGradient",
 		{
@@ -3769,7 +3469,6 @@ function sections:colorpicker(props)
 			Parent = outline4
 		}
 	)
-	--
 	local huecursor = utility.new(
 		"Frame",
 		{
@@ -3784,7 +3483,6 @@ function sections:colorpicker(props)
 			Parent = outline4
 		}
 	)
-	--
 	local huecursor_inline = utility.new(
 		"Frame",
 		{
@@ -3798,7 +3496,6 @@ function sections:colorpicker(props)
 			Parent = huecursor
 		}
 	)
-	--
 	local function textbox(parent,size,position)
 		local textbox_holder = utility.new(
 			"Frame",
@@ -3811,7 +3508,6 @@ function sections:colorpicker(props)
 				Parent = parent
 			}
 		)
-		--
 		local outline5 = utility.new(
 			"Frame",
 			{
@@ -3825,7 +3521,6 @@ function sections:colorpicker(props)
 				Parent = textbox_holder
 			}
 		)
-		--
 		local outline6 = utility.new(
 			"Frame",
 			{
@@ -3839,7 +3534,6 @@ function sections:colorpicker(props)
 				Parent = outline5
 			}
 		)
-		--
 		local color2 = utility.new(
 			"Frame",
 			{
@@ -3852,7 +3546,6 @@ function sections:colorpicker(props)
 				Parent = outline6
 			}
 		)
-		--
 		utility.new(
 			"UIGradient",
 			{
@@ -3861,7 +3554,6 @@ function sections:colorpicker(props)
 				Parent = color2
 			}
 		)
-		--
 		local tbox = utility.new(
 			"TextBox",
 			{
@@ -3880,7 +3572,6 @@ function sections:colorpicker(props)
 				Parent = textbox_holder
 			}
 		)
-		--
 		local tbox_button = utility.new(
 			"TextButton",
 			{
@@ -3897,14 +3588,11 @@ function sections:colorpicker(props)
 				Parent = textbox_holder
 			}
 		)
-		--
 		tbox_button.MouseButton1Down:Connect(function()
 			tbox:CaptureFocus()
 		end)
-		--
 		return {textbox_holder,tbox,outline5}
 	end
-	--
 	local red = textbox(outline2,UDim2.new(0,62,0,20),UDim2.new(0,5,0,175))
 	local green = textbox(outline2,UDim2.new(0,62,0,20),UDim2.new(0,5,0,175))
 	green[1].AnchorPoint = Vector2.new(0.5,0)
@@ -3915,7 +3603,6 @@ function sections:colorpicker(props)
 	local hex = textbox(outline2,UDim2.new(1,-10,0,20),UDim2.new(0,5,0,200))
 	hex[2].Size = UDim2.new(1,-12,1,0)
 	hex[2].TextXAlignment = "Left"
-	-- // colorpicker tbl
 	colorpicker = {
 		["comet"] = self.comet,
 		["cpholder"] = cpholder,
@@ -3935,18 +3622,14 @@ function sections:colorpicker(props)
 		["hex"] = hex[2],
 		["callback"] = callback
 	}
-	--
 	table.insert(self.comet.colorpickers,colorpicker)
-	--
 	local function updateboxes()
 		colorpicker.red.PlaceholderText = "R: "..tostring(math.floor(colorpicker.current.R*255))
 		colorpicker.green.PlaceholderText = "G: "..tostring(math.floor(colorpicker.current.G*255))
 		colorpicker.blue.PlaceholderText = "B: "..tostring(math.floor(colorpicker.current.B*255))
 		colorpicker.hex.PlaceholderText = "Hex: "..utility.to_hex(colorpicker.current)
 	end
-	--
 	updateboxes()
-	--
 	local function movehue()
 		local posy = math.clamp(plr:GetMouse().Y-outline3.AbsolutePosition.Y,0,outline3.AbsoluteSize.Y)
 		local resy = (1/outline3.AbsoluteSize.Y)*posy
@@ -3959,7 +3642,6 @@ function sections:colorpicker(props)
 		colorpicker.callback(colorpicker.current)
 		huecursor:TweenPosition(UDim2.new(0.5,0,resy,0),Enum.EasingDirection.Out,Enum.EasingStyle.Quad,0.15,true)
 	end
-	--
 	local function movecp()
 		local posx,posy = math.clamp(plr:GetMouse().X-outline3.AbsolutePosition.X,0,outline3.AbsoluteSize.X),math.clamp(plr:GetMouse().Y-outline3.AbsolutePosition.Y,0,outline3.AbsoluteSize.Y)
 		local resx,resy = (1/outline3.AbsoluteSize.X)*posx,(1/outline3.AbsoluteSize.Y)*posy
@@ -3971,23 +3653,19 @@ function sections:colorpicker(props)
 		colorpicker.callback(colorpicker.current)
 		cpcursor:TweenPosition(UDim2.new(resx,0,resy,0),Enum.EasingDirection.Out,Enum.EasingStyle.Quad,0.15,true)
 	end
-	--
 	button.MouseButton1Down:Connect(function()
 		self.comet:closewindows(colorpicker)
 		cpholder.Visible = not colorpicker.open
 		colorpicker.open = not colorpicker.open
 	end)
-	--
 	huebutton.MouseButton1Down:Connect(function()
 		colorpicker.hue = true
 		movehue()
 	end)
-	--
 	cpimage.MouseButton1Down:Connect(function()
 		colorpicker.cp = true
 		movecp()
 	end)
-	--
 	uis.InputChanged:Connect(function()
 		if colorpicker.cp then
 			movecp()
@@ -3996,7 +3674,6 @@ function sections:colorpicker(props)
 			movehue()
 		end
 	end)
-	--
 	uis.InputEnded:Connect(function(Input)
 		if Input.UserInputType.Name == 'MouseButton1'  then
 			if colorpicker.cp then
@@ -4007,11 +3684,9 @@ function sections:colorpicker(props)
 			end
 		end
 	end)
-	--
 	red[2].Focused:Connect(function()
 		red[3].BorderColor3 = self.comet.theme.accent
 	end)
-	--
 	red[2].FocusLost:Connect(function()
 		local saved = red[2].Text
 		local num = tonumber(saved)
@@ -4032,11 +3707,9 @@ function sections:colorpicker(props)
 			red[3].BorderColor3 = Color3.fromRGB(12,12,12)
 		end
 	end)
-	--
 	green[2].Focused:Connect(function()
 		green[3].BorderColor3 = self.comet.theme.accent
 	end)
-	--
 	green[2].FocusLost:Connect(function()
 		local saved = green[2].Text
 		local num = tonumber(saved)
@@ -4057,11 +3730,9 @@ function sections:colorpicker(props)
 			green[3].BorderColor3 = Color3.fromRGB(12,12,12)
 		end
 	end)
-	--
 	blue[2].Focused:Connect(function()
 		blue[3].BorderColor3 = self.comet.theme.accent
 	end)
-	--
 	blue[2].FocusLost:Connect(function()
 		local saved = blue[2].Text
 		local num = tonumber(saved)
@@ -4082,11 +3753,9 @@ function sections:colorpicker(props)
 			blue[3].BorderColor3 = Color3.fromRGB(12,12,12)
 		end
 	end)
-	--
 	hex[2].Focused:Connect(function()
 		hex[3].BorderColor3 = self.comet.theme.accent
 	end)
-	--
 	hex[2].FocusLost:Connect(function()
 		local saved = hex[2].Text
 		if #saved >= 6 and #saved <= 7 then
@@ -4112,40 +3781,32 @@ function sections:colorpicker(props)
 			hex[3].BorderColor3 = Color3.fromRGB(12,12,12)
 		end
 	end)
-	--
 	local pointer = props.pointer or props.Pointer or props.pointername or props.Pointername or props.PointerName or props.pointerName or nil
-	--
 	if pointer then
 		if self.pointers then
 			self.pointers[tostring(pointer)] = colorpicker
 		end
 	end
-	--
 	self.comet.labels[#self.comet.labels+1] = title
 	self.comet.labels[#self.comet.labels+1] = hex[2]
 	self.comet.labels[#self.comet.labels+1] = red[2]
 	self.comet.labels[#self.comet.labels+1] = green[2]
 	self.comet.labels[#self.comet.labels+1] = blue[2]
 	self.comet.labels[#self.comet.labels+1] = cptitle
-	-- // metatable indexing + return
 	setmetatable(colorpicker, colorpickers)
 	return colorpicker
 end
---
 function sections:selection(props)
-	-- // properties
 	local title = props.title or props.Title or "selection"
 	local height = props.height or props.Height or 222
 	local textboxPlaceholder = props.placeholder or props.Placeholder or "Item Name"
-	
-	-- // variables
+
 	local selection = {}
 	local items = {}
 	local buttons = {}
 	local createdItems = {}
 	local selected = nil
-	
-	-- // main
+
 	local holder = utility.new(
 		"Frame",
 		{
@@ -4154,8 +3815,7 @@ function sections:selection(props)
 			Parent = self.content
 		}
 	)
-	
-	-- Add UIListLayout constraint if it doesn't exist
+
 	if not self.content:FindFirstChildOfClass("UIListLayout") then
 		utility.new(
 			"UIListLayout",
@@ -4166,7 +3826,7 @@ function sections:selection(props)
 			}
 		)
 	end
-	
+
 	local outline = utility.new(
 		"Frame",
 		{
@@ -4178,7 +3838,7 @@ function sections:selection(props)
 			Parent = holder
 		}
 	)
-	
+
 	local outline2 = utility.new(
 		"Frame",
 		{
@@ -4190,7 +3850,7 @@ function sections:selection(props)
 			Parent = outline
 		}
 	)
-	
+
 	local titleLabel = utility.new(
 		"TextLabel",
 		{
@@ -4206,9 +3866,9 @@ function sections:selection(props)
 			Parent = outline
 		}
 	)
-	
+
 	self.comet.labels[#self.comet.labels + 1] = titleLabel
-	
+
 	local color = utility.new(
 		"Frame",
 		{
@@ -4222,9 +3882,9 @@ function sections:selection(props)
 			Parent = outline
 		}
 	)
-	
+
 	table.insert(self.comet.themeitems["accent"]["BackgroundColor3"], color)
-	
+
 	local itemsHolder = utility.new(
 		"Frame",
 		{
@@ -4238,7 +3898,7 @@ function sections:selection(props)
 			Parent = outline
 		}
 	)
-	
+
 	local outline3 = utility.new(
 		"Frame",
 		{
@@ -4250,10 +3910,10 @@ function sections:selection(props)
 			Parent = itemsHolder
 		}
 	)
-	
+
 	local buttonAreaHeight = 0
 	local updateButtonArea
-	
+
 	local buttonArea = utility.new(
 		"Frame",
 		{
@@ -4265,7 +3925,7 @@ function sections:selection(props)
 			Parent = outline3
 		}
 	)
-	
+
 	utility.new(
 		"UIListLayout",
 		{
@@ -4274,7 +3934,7 @@ function sections:selection(props)
 			Parent = buttonArea
 		}
 	)
-	
+
 	local scrollFrame = utility.new(
 		"ScrollingFrame",
 		{
@@ -4294,7 +3954,7 @@ function sections:selection(props)
 			Parent = outline3
 		}
 	)
-	
+
 	utility.new(
 		"UIListLayout",
 		{
@@ -4303,14 +3963,13 @@ function sections:selection(props)
 			Parent = scrollFrame
 		}
 	)
-	
+
 	updateButtonArea = function()
 		buttonAreaHeight = (#buttons * 22) + (math.max(0, #buttons - 1) * 2)
 		buttonArea.Size = UDim2.new(1, -10, 0, buttonAreaHeight)
 		scrollFrame.Size = UDim2.new(1, -10, 1, -buttonAreaHeight - 12)
 	end
-	
-	-- // helper functions
+
 	local function createItemUI(name, metadata)
 		local itemButton = utility.new(
 			"TextButton",
@@ -4323,7 +3982,7 @@ function sections:selection(props)
 				Parent = scrollFrame
 			}
 		)
-		
+
 		local grey = utility.new(
 			"Frame",
 			{
@@ -4337,7 +3996,7 @@ function sections:selection(props)
 				Parent = itemButton
 			}
 		)
-		
+
 		local itemTitle = utility.new(
 			"TextLabel",
 			{
@@ -4354,9 +4013,9 @@ function sections:selection(props)
 				Parent = itemButton
 			}
 		)
-		
+
 		self.comet.labels[#self.comet.labels + 1] = itemTitle
-		
+
 		local item = {
 			button = itemButton,
 			grey = grey,
@@ -4364,9 +4023,9 @@ function sections:selection(props)
 			name = name,
 			metadata = metadata
 		}
-		
+
 		table.insert(createdItems, item)
-		
+
 		itemButton.MouseButton1Down:Connect(function()
 			for i, v in pairs(createdItems) do
 				if v ~= item then
@@ -4378,20 +4037,20 @@ function sections:selection(props)
 					end
 				end
 			end
-			
+
 			item.grey.Visible = true
 			item.title.TextColor3 = self.comet.theme.accent
 			table.insert(self.comet.themeitems["accent"]["TextColor3"], item.title)
 			selected = item
 		end)
-		
+
 		return item
 	end
-	
+
 	local function createButton(props)
 		local btnName = props.name or props.Name or "Button"
 		local callback = props.callback or props.Callback or function() end
-		
+
 		local btnHolder = utility.new(
 			"Frame",
 			{
@@ -4402,7 +4061,7 @@ function sections:selection(props)
 				Parent = buttonArea
 			}
 		)
-		
+
 		local btnOutline = utility.new(
 			"Frame",
 			{
@@ -4417,7 +4076,7 @@ function sections:selection(props)
 				Parent = btnHolder
 			}
 		)
-		
+
 		local btnOutline2 = utility.new(
 			"Frame",
 			{
@@ -4431,7 +4090,7 @@ function sections:selection(props)
 				Parent = btnOutline
 			}
 		)
-		
+
 		local btnColor = utility.new(
 			"Frame",
 			{
@@ -4444,19 +4103,19 @@ function sections:selection(props)
 				Parent = btnOutline2
 			}
 		)
-		
+
 		utility.new(
 			"UIGradient",
 			{
 				Color = ColorSequence.new{
-					ColorSequenceKeypoint.new(0.00, Color3.fromRGB(199, 191, 204)), 
+					ColorSequenceKeypoint.new(0.00, Color3.fromRGB(199, 191, 204)),
 					ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 255, 255))
 				},
 				Rotation = 90,
 				Parent = btnColor
 			}
 		)
-		
+
 		local btnButton = utility.new(
 			"TextButton",
 			{
@@ -4473,19 +4132,19 @@ function sections:selection(props)
 				Parent = btnHolder
 			}
 		)
-		
+
 		self.comet.labels[#self.comet.labels + 1] = btnButton
-		
+
 		btnButton.MouseButton1Click:Connect(function()
 			btnOutline.BorderColor3 = self.comet.theme.accent
 			wait(0.05)
 			btnOutline.BorderColor3 = Color3.fromRGB(12, 12, 12)
-			
+
 			if selected then
 				callback(selected.name, selected.metadata)
 			end
 		end)
-		
+
 		return {
 			holder = btnHolder,
 			outline = btnOutline,
@@ -4500,19 +4159,18 @@ function sections:selection(props)
 			end
 		}
 	end
-	
-	-- // api
+
 	function selection:add(name, metadata)
 		if not items[name] then
 			items[name] = metadata or {}
 			createItemUI(name, items[name])
 		end
 	end
-	
+
 	function selection:remove(name)
 		if items[name] then
 			items[name] = nil
-			
+
 			for i, v in pairs(createdItems) do
 				if v.name == name then
 					if selected == v then
@@ -4525,18 +4183,18 @@ function sections:selection(props)
 			end
 		end
 	end
-	
+
 	function selection:get(name)
 		return items[name]
 	end
-	
+
 	function selection:getSelected()
 		if selected then
 			return selected.name, selected.metadata
 		end
 		return nil, nil
 	end
-	
+
 	function selection:clear()
 		for i, v in pairs(createdItems) do
 			v.button:Remove()
@@ -4545,18 +4203,18 @@ function sections:selection(props)
 		items = {}
 		selected = nil
 	end
-	
+
 	function selection:addButton(props)
 		local btn = createButton(props)
 		table.insert(buttons, btn.holder)
 		updateButtonArea()
 		return btn
 	end
-	
+
 	function selection:addTextbox(props)
 		local placeholder = props.placeholder or props.Placeholder or textboxPlaceholder
 		local callback = props.callback or props.Callback or function() end
-		
+
 		local tboxHolder = utility.new(
 			"Frame",
 			{
@@ -4567,7 +4225,7 @@ function sections:selection(props)
 				Parent = buttonArea
 			}
 		)
-		
+
 		local outline5 = utility.new(
 			"Frame",
 			{
@@ -4582,7 +4240,7 @@ function sections:selection(props)
 				Parent = tboxHolder
 			}
 		)
-		
+
 		local outline6 = utility.new(
 			"Frame",
 			{
@@ -4596,7 +4254,7 @@ function sections:selection(props)
 				Parent = outline5
 			}
 		)
-		
+
 		local color2 = utility.new(
 			"Frame",
 			{
@@ -4609,19 +4267,19 @@ function sections:selection(props)
 				Parent = outline6
 			}
 		)
-		
+
 		utility.new(
 			"UIGradient",
 			{
 				Color = ColorSequence.new{
-					ColorSequenceKeypoint.new(0.00, Color3.fromRGB(199, 191, 204)), 
+					ColorSequenceKeypoint.new(0.00, Color3.fromRGB(199, 191, 204)),
 					ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 255, 255))
 				},
 				Rotation = 90,
 				Parent = color2
 			}
 		)
-		
+
 		local tbox = utility.new(
 			"TextBox",
 			{
@@ -4640,7 +4298,7 @@ function sections:selection(props)
 				Parent = tboxHolder
 			}
 		)
-		
+
 		local tboxButton = utility.new(
 			"TextButton",
 			{
@@ -4657,23 +4315,23 @@ function sections:selection(props)
 				Parent = tboxHolder
 			}
 		)
-		
+
 		tboxButton.MouseButton1Down:Connect(function()
 			tbox:CaptureFocus()
 		end)
-		
+
 		tbox.Focused:Connect(function()
 			outline5.BorderColor3 = self.comet.theme.accent
 		end)
-		
+
 		tbox.FocusLost:Connect(function()
 			outline5.BorderColor3 = Color3.fromRGB(12, 12, 12)
 			callback(tbox.Text)
 		end)
-		
+
 		table.insert(buttons, tboxHolder)
 		updateButtonArea()
-		
+
 		return {
 			holder = tboxHolder,
 			textbox = tbox,
@@ -4694,11 +4352,11 @@ function sections:selection(props)
 			end
 		}
 	end
-	
+
 	selection.comet = self.comet
-	
+
 	return selection
-	
+
 end
 
 local activeNotifications = {}
@@ -4707,7 +4365,7 @@ function comet:notify(props)
     local title = props.title or props.Title or "Notification"
     local text = props.text or props.Text or props.content or props.Content or "Notification content"
     local duration = props.duration or props.Duration or 3
-    
+
     local notification = {}
     local notifHolder = utility.new(
         "Frame",
@@ -4722,7 +4380,7 @@ function comet:notify(props)
             Parent = self.screen
         }
     )
-    
+
     local outline2 = utility.new(
         "Frame",
         {
@@ -4736,7 +4394,7 @@ function comet:notify(props)
             Parent = notifHolder
         }
     )
-    
+
     local indent = utility.new(
         "Frame",
         {
@@ -4750,7 +4408,7 @@ function comet:notify(props)
             Parent = outline2
         }
     )
-    
+
     local titleLabel = utility.new(
         "TextLabel",
         {
@@ -4768,7 +4426,7 @@ function comet:notify(props)
             Parent = indent
         }
     )
-    
+
     local contentLabel = utility.new(
         "TextLabel",
         {
@@ -4788,7 +4446,7 @@ function comet:notify(props)
             Parent = indent
         }
     )
-    
+
     notification = {
         holder = notifHolder,
         title = titleLabel,
@@ -4837,7 +4495,7 @@ function comet:notify(props)
                 0.5,
                 true
             )
-            
+
             task.wait(0.5)
 
             for i, notif in pairs(activeNotifications) do
@@ -4851,7 +4509,7 @@ function comet:notify(props)
             updatePositions()
         end
     end)
-    
+
     setmetatable(notification, notifications)
     return notification
 end
@@ -4859,7 +4517,7 @@ end
 function sections:title(props)
 	local text = props.text or props.Text or props.title or props.Title or "Title"
 	local size = props.size or props.Size or props.textsize or props.TextSize or self.comet.textsize
-	
+
 	local titleholder = utility.new(
 		"Frame",
 		{
@@ -4868,7 +4526,7 @@ function sections:title(props)
 			Parent = self.content
 		}
 	)
-	
+
 	local titlelabel = utility.new(
 		"TextLabel",
 		{
@@ -4885,24 +4543,24 @@ function sections:title(props)
 			Parent = titleholder
 		}
 	)
-	
+
 	table.insert(self.comet.themeitems["accent"]["TextColor3"], titlelabel)
 	self.comet.labels[#self.comet.labels + 1] = titlelabel
-	
+
 	local title = {
 		comet = self.comet,
 		label = titlelabel,
 		holder = titleholder
 	}
-	
+
 	function title:set(newtext)
 		titlelabel.Text = newtext
 	end
-	
+
 	function title:setcolor(color)
 		titlelabel.TextColor3 = color
 	end
-	
+
 	return title
 end
 
@@ -4926,16 +4584,16 @@ function sections:paragraph(props)
 			Parent = self.content.Parent
 		}
 	)
-	
+
 	task.wait()
 	local contentHeight = tempLabel.TextBounds.Y
 	tempLabel:Destroy()
-	
+
 	local totalHeight = contentHeight + 5
 	if title then
 		totalHeight = totalHeight + titlesize + 5
 	end
-	
+
 	local paraholder = utility.new(
 		"Frame",
 		{
@@ -4944,10 +4602,10 @@ function sections:paragraph(props)
 			Parent = self.content
 		}
 	)
-	
+
 	local yOffset = 0
 	local titlelabel = nil
-	
+
 	if title then
 		titlelabel = utility.new(
 			"TextLabel",
@@ -4965,12 +4623,12 @@ function sections:paragraph(props)
 				Parent = paraholder
 			}
 		)
-		
+
 		table.insert(self.comet.themeitems["accent"]["TextColor3"], titlelabel)
 		self.comet.labels[#self.comet.labels + 1] = titlelabel
 		yOffset = titlesize + 5
 	end
-	
+
 	local contentlabel = utility.new(
 		"TextLabel",
 		{
@@ -4988,16 +4646,16 @@ function sections:paragraph(props)
 			Parent = paraholder
 		}
 	)
-	
+
 	self.comet.labels[#self.comet.labels + 1] = contentlabel
-	
+
 	local paragraph = {
 		comet = self.comet,
 		titlelabel = titlelabel,
 		contentlabel = contentlabel,
 		holder = paraholder
 	}
-	
+
 	function paragraph:settext(newtext)
 		contentlabel.Text = newtext
 		local tempLabel2 = utility.new(
@@ -5014,32 +4672,32 @@ function sections:paragraph(props)
 				Parent = paraholder.Parent
 			}
 		)
-		
+
 		task.wait()
 		local newHeight = tempLabel2.TextBounds.Y
 		tempLabel2:Destroy()
-		
+
 		contentlabel.Size = UDim2.new(1, 0, 0, newHeight)
 		local newTotalHeight = newHeight + yOffset + 5
 		paraholder.Size = UDim2.new(1, 0, 0, newTotalHeight)
 	end
-	
+
 	function paragraph:settitle(newtitle)
 		if titlelabel then
 			titlelabel.Text = newtitle
 		end
 	end
-	
+
 	function paragraph:settitlecolor(color)
 		if titlelabel then
 			titlelabel.TextColor3 = color
 		end
 	end
-	
+
 	function paragraph:settextcolor(color)
 		contentlabel.TextColor3 = color
 	end
-	
+
 	return paragraph
 end
 
@@ -5048,7 +4706,9 @@ mssections.button = sections.button
 mssections.slider = sections.slider
 mssections.dropdown = sections.dropdown
 mssections.buttonbox = sections.buttonbox
+sections.multidropdown = sections.multibox
 mssections.multibox = sections.multibox
+mssections.multidropdown = sections.multibox
 mssections.textbox = sections.textbox
 mssections.keybind = sections.keybind
 mssections.colorpicker = sections.colorpicker
