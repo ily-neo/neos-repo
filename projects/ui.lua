@@ -87,37 +87,18 @@ utility.shine = function(ins)
 	sh.BackgroundColor3 = Color3.fromRGB(255,255,255)
 	sh.BackgroundTransparency = 0.9
 	sh.BorderSizePixel = 0
-	sh.Size = UDim2.new(1,0,0.46,0)
-	sh.Position = UDim2.new(0,0,0,0)
+	sh.Size = UDim2.new(1,-4,0.38,0)
+	sh.Position = UDim2.new(0,2,0,1)
 	sh.ZIndex = ins.ZIndex
 	sh.Parent = ins
 	local sg = Instance.new("UIGradient")
 	sg.Rotation = 90
 	sg.Transparency = NumberSequence.new{
-		NumberSequenceKeypoint.new(0,0.2),
+		NumberSequenceKeypoint.new(0,0.15),
 		NumberSequenceKeypoint.new(1,1)
 	}
 	sg.Parent = sh
-	utility.corner(sh,3)
-	local bd = Instance.new("Frame")
-	bd.Name = "cometband"
-	bd.Active = false
-	bd.AnchorPoint = Vector2.new(0.5,0.5)
-	bd.BackgroundColor3 = Color3.fromRGB(255,255,255)
-	bd.BackgroundTransparency = 0.92
-	bd.BorderSizePixel = 0
-	bd.Size = UDim2.new(0.16,0,1.8,0)
-	bd.Position = UDim2.new(0.2,0,0.5,0)
-	bd.Rotation = 18
-	bd.ZIndex = ins.ZIndex
-	bd.Parent = ins
-	local bg = Instance.new("UIGradient")
-	bg.Transparency = NumberSequence.new{
-		NumberSequenceKeypoint.new(0,1),
-		NumberSequenceKeypoint.new(0.5,0.35),
-		NumberSequenceKeypoint.new(1,1)
-	}
-	bg.Parent = bd
+	utility.corner(sh,2)
 end
 
 utility.style = function(ins)
